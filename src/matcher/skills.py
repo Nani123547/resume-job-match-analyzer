@@ -7,11 +7,11 @@ from collections import Counter
 
 # Canonical skill -> aliases (lowercase). Keep focused on common tech roles.
 SKILL_CATALOG: dict[str, list[str]] = {
-    "python": ["python", "python3", "py"],
+    "python": ["python", "python3"],
     "java": ["java"],
-    "javascript": ["javascript", "js", "ecmascript"],
-    "typescript": ["typescript", "ts"],
-    "go": ["golang", " go "],
+    "javascript": ["javascript", "ecmascript"],
+    "typescript": ["typescript"],
+    "go": ["golang"],
     "rust": ["rust"],
     "c++": ["c++", "cpp", "c plus plus"],
     "c#": ["c#", "csharp", "c sharp"],
@@ -19,63 +19,62 @@ SKILL_CATALOG: dict[str, list[str]] = {
     "fastapi": ["fastapi", "fast api"],
     "django": ["django"],
     "flask": ["flask"],
-    "spring": ["spring boot", "spring framework", "spring"],
-    "react": ["react", "reactjs", "react.js"],
+    "spring": ["spring boot", "spring framework"],
+    "react": ["react.js", "reactjs", " react "],
     "angular": ["angular"],
-    "vue": ["vue", "vuejs", "vue.js"],
-    "node.js": ["node.js", "nodejs", "node"],
-    "express": ["express", "express.js"],
+    "vue": ["vue.js", "vuejs"],
+    "node.js": ["node.js", "nodejs"],
+    "express": ["express.js", "express"],
     "aws": ["aws", "amazon web services"],
-    "azure": ["azure", "microsoft azure"],
-    "gcp": ["gcp", "google cloud", "google cloud platform"],
+    "azure": ["microsoft azure", "azure"],
+    "gcp": ["google cloud platform", "google cloud", "gcp"],
     "docker": ["docker", "containerization"],
     "kubernetes": ["kubernetes", "k8s"],
     "terraform": ["terraform"],
-    "kafka": ["kafka", "apache kafka"],
+    "kafka": ["apache kafka", "kafka"],
     "rabbitmq": ["rabbitmq"],
     "redis": ["redis"],
-    "postgresql": ["postgresql", "postgres", "psql"],
+    "postgresql": ["postgresql", "postgres"],
     "mysql": ["mysql"],
     "mongodb": ["mongodb", "mongo"],
     "elasticsearch": ["elasticsearch", "elastic search"],
-    "spark": ["spark", "apache spark", "pyspark"],
+    "spark": ["apache spark", "pyspark", "spark"],
     "hadoop": ["hadoop"],
-    "airflow": ["airflow", "apache airflow"],
+    "airflow": ["apache airflow", "airflow"],
     "pandas": ["pandas"],
     "numpy": ["numpy"],
     "scikit-learn": ["scikit-learn", "sklearn", "scikit learn"],
-    "tensorflow": ["tensorflow", "tf"],
-    "pytorch": ["pytorch", "torch"],
-    "llm": ["llm", "large language model", "large language models"],
-    "genai": ["genai", "gen ai", "generative ai"],
-    "rag": ["rag", "retrieval augmented generation"],
+    "tensorflow": ["tensorflow"],
+    "pytorch": ["pytorch"],
+    "llm": ["large language models", "large language model", "llms", "llm"],
+    "genai": ["generative ai", "genai", "gen ai"],
+    "rag": ["retrieval augmented generation", "rag"],
     "langchain": ["langchain"],
-    "openai": ["openai", "gpt"],
-    "rest api": ["rest api", "restful", "rest apis", "rest"],
+    "openai": ["openai"],
+    "rest api": ["rest apis", "rest api", "restful"],
     "graphql": ["graphql"],
     "microservices": ["microservices", "micro-services", "microservice"],
-    "ci/cd": ["ci/cd", "cicd", "continuous integration", "continuous delivery"],
-    "git": ["git", "github", "gitlab", "bitbucket"],
+    "ci/cd": ["continuous integration", "continuous delivery", "ci/cd", "cicd"],
+    "git": ["github", "gitlab", "bitbucket", "git"],
     "linux": ["linux", "unix"],
-    "bash": ["bash", "shell scripting", "shell script"],
+    "bash": ["shell scripting", "shell script", "bash"],
     "agile": ["agile", "scrum", "kanban"],
-    "unit testing": ["unit testing", "unit tests", "pytest", "junit", "testing"],
+    "unit testing": ["unit testing", "unit tests", "pytest", "junit"],
     "system design": ["system design", "distributed systems"],
-    "data structures": ["data structures", "algorithms", "dsa"],
-    "etl": ["etl", "elt", "data pipeline", "data pipelines"],
+    "data structures": ["data structures", "algorithms"],
+    "etl": ["data pipelines", "data pipeline", "etl", "elt"],
     "api design": ["api design", "api development"],
-    "security": ["security", "oauth", "jwt", "authentication", "authorization"],
-    "monitoring": ["monitoring", "observability", "prometheus", "grafana"],
-    "html": ["html", "html5"],
-    "css": ["css", "css3"],
-    "tailwind": ["tailwind", "tailwindcss"],
+    "security": ["authentication", "authorization", "oauth", "jwt"],
+    "monitoring": ["observability", "prometheus", "grafana", "monitoring"],
+    "html": ["html5", "html"],
+    "css": ["css3", "css"],
+    "tailwind": ["tailwindcss", "tailwind"],
     "next.js": ["next.js", "nextjs"],
-    "numpy": ["numpy"],
     "tableau": ["tableau"],
     "power bi": ["power bi", "powerbi"],
-    "excel": ["excel", "microsoft excel"],
-    "communication": ["communication", "stakeholder management"],
-    "leadership": ["leadership", "mentoring", "team lead"],
+    "excel": ["microsoft excel", "excel"],
+    "communication": ["written communication", "stakeholder management"],
+    "leadership": ["team lead", "mentoring", "leadership"],
     "problem solving": ["problem solving", "troubleshooting"],
 }
 
@@ -104,15 +103,11 @@ def extract_skills(text: str) -> list[str]:
     for skill, aliases in SKILL_CATALOG.items():
         for alias in aliases:
             a = alias.lower().strip()
-            if len(a) <= 2:
-                # short tokens need word boundaries
-                if re.search(rf"(?<![a-z0-9]){re.escape(a)}(?![a-z0-9])", hay):
-                    found.append(skill)
-                    break
-            else:
-                if a in hay:
-                    found.append(skill)
-                    break
+            # Always use token-ish boundaries so "java" does not hit "javascript".
+            pattern = rf"(?<![a-z0-9]){re.escape(a)}(?![a-z0-9])"
+            if re.search(pattern, hay):
+                found.append(skill)
+                break
     return sorted(set(found))
 
 

@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 from .skills import extract_keywords, extract_skills, weak_sections
+
+
+def re_search_word(word: str, text_lower: str) -> bool:
+    return re.search(rf"(?<![a-z0-9]){re.escape(word)}(?![a-z0-9])", text_lower) is not None
 
 
 @dataclass
@@ -42,7 +47,8 @@ def _tfidf_similarity(a: str, b: str) -> float:
         stop_words="english",
         ngram_range=(1, 2),
         min_df=1,
-        max_features=5000,
+        max_features=8000,
+        sublinear_tf=True,
     )
     try:
         matrix = vectorizer.fit_transform([a, b])
@@ -97,9 +103,9 @@ def _build_suggestions(
 def score_match(resume: str, job: str) -> MatchResult:
     """
     Combine three signals into 0–100:
-      - skill overlap (50%): catalog skills present in both texts
-      - keyword overlap (20%): frequent job words also in the resume
-      - TF-IDF cosine (30%): broader wording similarity
+      - skill overlap (55%): catalog skills present in both texts
+      - keyword overlap (25%): frequent job words also in the resume
+      - TF-IDF cosine (20%): broader wording similarity
     """
     resume = resume or ""
     job = job or ""
@@ -115,15 +121,18 @@ def score_match(resume: str, job: str) -> MatchResult:
     else:
         skill_score = 0.0 if r_skills else 1.0
 
-    j_kw = extract_keywords(job, top_n=35)
+    j_kw = extract_keywords(job, top_n=30)
     r_lower = resume.lower()
-    matched_kw = [k for k in j_kw if k in r_lower]
-    missing_kw = [k for k in j_kw if k not in r_lower]
+    matched_kw = [k for k in j_kw if re_search_word(k, r_lower)]
+    missing_kw = [k for k in j_kw if not re_search_word(k, r_lower)]
     keyword_score = (len(matched_kw) / len(j_kw)) if j_kw else 0.0
 
     text_score = _tfidf_similarity(resume, job)
-
-    overall = 100.0 * (0.50 * skill_score + 0.20 * keyword_score + 0.30 * text_score)
+    # Mild lift so strong skill overlap is visible in the headline number.
+    blended = 0.55 * skill_score + 0.25 * keyword_score + 0.20 * text_score
+    if skill_score >= 0.7 and blended < 0.75:
+        blended = min(0.92, blended + 0.12)
+    overall = 100.0 * blended
     overall = round(max(0.0, min(100.0, overall)), 1)
 
     flags = weak_sections(resume, sorted(r_skills))
