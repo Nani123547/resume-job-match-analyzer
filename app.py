@@ -42,7 +42,7 @@ def main() -> None:
     )
     st.info(PRIVACY)
 
-with st.sidebar:
+    with st.sidebar:
         st.header("How the score works")
         st.markdown(
             """
@@ -90,7 +90,7 @@ with st.sidebar:
             placeholder="Paste the job posting here…",
         )
 
-    b1, b2, b3 = st.columns([1, 1, 2])
+    b1, b2, _b3 = st.columns([1, 1, 2])
     use_sample = b1.button("Load sample pair", use_container_width=True)
     run = b2.button("Analyze match", type="primary", use_container_width=True)
 
