@@ -30,12 +30,11 @@ PRIVACY = (
 
 CSS = """
 <style>
-  .block-container { padding-top: 1.2rem; max-width: 1100px; }
+  .block-container { padding-top: 1.1rem; max-width: 1100px; }
   div[data-testid="stMetric"] {
-    background: #f4f7fb;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 12px 14px;
+    background: linear-gradient(180deg, #ffffff 0%, #f4f7fb 100%);
+    border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px;
+    box-shadow: 0 1px 2px rgba(15, 41, 66, 0.04);
   }
   div[data-testid="stMetric"] label { color: #64748b !important; }
   .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin: 0.25rem 0 0.75rem; }
@@ -51,11 +50,14 @@ CSS = """
     padding: 0.65rem 0.9rem; border-radius: 0 8px 8px 0; margin-bottom: 0.45rem;
   }
   .hero {
-    background: linear-gradient(135deg, #0f2942 0%, #1f4b7a 60%, #2d6a9f 100%);
-    color: #fff; padding: 1.1rem 1.35rem; border-radius: 14px; margin-bottom: 1rem;
+    background: linear-gradient(135deg, #0f2942 0%, #1f4b7a 55%, #3b82c4 100%);
+    color: #fff; padding: 1.15rem 1.4rem; border-radius: 16px; margin-bottom: 0.35rem;
+    box-shadow: 0 8px 24px rgba(15, 41, 66, 0.18);
   }
-  .hero h1 { color: #fff !important; font-size: 1.55rem; margin: 0 0 0.35rem; }
+  .hero h1 { color: #fff !important; font-size: 1.6rem; margin: 0 0 0.35rem; }
   .hero p { color: #dbeafe; margin: 0; font-size: 0.95rem; }
+  .byline { text-align: center; color: #64748b; font-size: 0.95rem; margin: 0.35rem 0 0.85rem; }
+  .byline strong { color: #1f4b7a; }
   .privacy {
     background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
     padding: 0.55rem 0.85rem; font-size: 0.88rem; color: #475569; margin-bottom: 0.85rem;
@@ -71,14 +73,12 @@ def _load_upload(upload) -> str:
 
 
 def _init_state() -> None:
-    if "resume_text" not in st.session_state:
-        st.session_state.resume_text = ""
-    if "job_text" not in st.session_state:
-        st.session_state.job_text = ""
+    st.session_state.setdefault("resume_text", "")
+    st.session_state.setdefault("job_text", "")
+    st.session_state.setdefault("welcome_seen", False)
 
 
 def _load_samples() -> None:
-    # Callback runs before widgets render on the next run.
     st.session_state.resume_text = SAMPLE_RESUME.strip()
     st.session_state.job_text = SAMPLE_JOB.strip()
 
@@ -91,9 +91,40 @@ def _chips(items: list[str], kind: str) -> str:
     return f'<div class="chip-wrap">{inner}</div>'
 
 
+@st.dialog("Welcome")
+def _welcome() -> None:
+    st.markdown("### Resume-to-Job Match Analyzer")
+    st.markdown(
+        """
+**What this app does**  
+Compare a resume to a job posting. You get a clear 0–100 match score, matched and missing skills, keyword gaps, and short improvement tips.
+
+**How it works**  
+1. Read resume + job text (paste or PDF/DOCX) **in memory only**  
+2. Detect skills from a fixed catalog (Python, FastAPI, AWS, Kafka, …)  
+3. Check important job keywords against the resume  
+4. Measure wording overlap with **TF-IDF** cosine similarity  
+5. Combine: **skills 55% + keywords 25% + wording 20%**
+
+**Technologies used**  
+`Python` · `Streamlit` · `pypdf` · `python-docx` · `scikit-learn` · `pytest`
+
+No API key. No data saved. Try **Load sample pair** for a quick demo.
+        """
+    )
+    st.markdown("---")
+    st.markdown("**Koteswararao Kanaparthi**  \nSoftware Engineer | Python Backend Engineer")
+    if st.button("Got it — let's go", type="primary", use_container_width=True):
+        st.session_state.welcome_seen = True
+        st.rerun()
+
+
 def main() -> None:
     _init_state()
     st.markdown(CSS, unsafe_allow_html=True)
+
+    if not st.session_state.welcome_seen:
+        _welcome()
 
     st.markdown(
         """
@@ -101,10 +132,17 @@ def main() -> None:
           <h1>Resume-to-Job Match Analyzer</h1>
           <p>Score skill overlap, spot gaps, and get concrete edits — in about ten seconds.</p>
         </div>
+        <p class="byline">Built by <strong>Koteswararao Kanaparthi</strong><br/>Software Engineer | Python Backend Engineer</p>
         """,
         unsafe_allow_html=True,
     )
     st.markdown(f'<div class="privacy">{PRIVACY}</div>', unsafe_allow_html=True)
+
+    top = st.columns([3, 1])
+    with top[1]:
+        if st.button("About / intro", use_container_width=True):
+            st.session_state.welcome_seen = False
+            st.rerun()
 
     with st.sidebar:
         st.markdown("### How the score works")
@@ -114,16 +152,16 @@ def main() -> None:
 
             | Signal | Weight |
             | --- | --- |
-            | Skills (catalog overlap) | 55% |
-            | Keywords from the job | 25% |
-            | TF-IDF wording similarity | 20% |
+            | Skills (catalog) | 55% |
+            | Job keywords | 25% |
+            | TF-IDF wording | 20% |
 
             **Labels:** 80+ strong · 60–79 good · 40–59 partial · &lt;40 weak
 
-            Screening aid only — not a hiring decision. No API key required.
+            Screening aid only — not a hiring decision.
             """
         )
-        st.caption("Koteswararao Kanaparthi · Python Backend Engineer")
+        st.caption("Koteswararao Kanaparthi")
 
     st.markdown("##### Inputs")
     a1, a2 = st.columns(2)
@@ -163,18 +201,17 @@ def main() -> None:
         "Load sample pair",
         use_container_width=True,
         on_click=_load_samples,
-        help="Fills synthetic resume + job (no real personal data)",
+        help="Synthetic resume + job (no real personal data)",
     )
     run = c2.button("Analyze match", type="primary", use_container_width=True)
-    c3.caption("Tip: load the sample, then analyze. Uploads override paste when present.")
+    c3.caption("Load the sample, then analyze. File uploads override paste when present.")
 
     if not run:
-        st.info("Ready when you are — load the sample pair or paste your own texts, then **Analyze match**.")
+        st.info("Load the sample pair or paste your own texts, then click **Analyze match**.")
         return
 
     try:
-        resume = resume_text
-        job = job_text
+        resume, job = resume_text, job_text
         if resume_file is not None:
             resume = _load_upload(resume_file)
         if job_file is not None:
@@ -224,6 +261,10 @@ def main() -> None:
                 st.markdown(f"- {flag}")
 
     st.caption(PRIVACY)
+    st.markdown(
+        '<p class="byline">Built by <strong>Koteswararao Kanaparthi</strong></p>',
+        unsafe_allow_html=True,
+    )
 
 
 if __name__ == "__main__":
